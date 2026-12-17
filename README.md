@@ -6,13 +6,15 @@ Resources:
 
 The nand2tetris course has a few resources. 
 
-- There's the book itself, which is split up into 13 chapters. Each chapter has a project to go with it.
+- There's the book itself, which is split up into 13 chapters. Each chapter has a project to go with it. There's an appendix in the book contains some help for completing the project work.
 
-- There's an online IDE, with various components to run the project work, at https://nand2tetris.github.io/web-ide/chip. This can be pointed to the local projects folder in the git checkout.
+- There's an online IDE, with various components to run the project work. This can be pointed to the local projects folder in the git checkout (https://nand2tetris.github.io/web-ide/chip.)
 
-- There's a few demos on a youtube playlist showing how to use some aspects of the IDE / help with bits of project work - https://www.youtube.com/watch?v=FW6Z_Xp2v-c&list=PLYM3zllSC3SVdjWQUfedxssewHRS7EHuA
+- There's a central webpage for course, with pdfs of (some) chapters of the book, slideshows of each chapters, and some other useful links (https://www.nand2tetris.org/)
 
-- There's an appendix in the book contains some help for completing the project work.
+- There's a main youtube channel with lectures on each of the chapters (https://www.youtube.com/@MakkuZjAileron/featured)
+
+- There's another youtube channel with a few demos on, for example showing how to use some aspects of the online IDE / help with bits of project work - https://www.youtube.com/watch?v=FW6Z_Xp2v-c&list=PLYM3zllSC3SVdjWQUfedxssewHRS7EHuA
 
 
 Objective:
