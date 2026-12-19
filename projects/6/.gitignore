@@ -1,2 +1,3 @@
 *.hack
 *Debug.txt
+__pycache__

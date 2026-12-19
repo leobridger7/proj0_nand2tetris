@@ -1,7 +1,6 @@
 class SymbolTable:
 
     def __init__(self):
-        """"""
         self.table = {
             "SP": 0,
             "LCL": 1,
@@ -15,18 +14,14 @@ class SymbolTable:
             self.table["R"+str(i)] = i
 
     def addEntry(self, symbol, address):
-        """"""
         self.table[symbol] = address
 
     def contains(self, symbol):
-        """"""
         return symbol in self.table
             
     def getAddress(self, symbol):
-        """"""
         return self.table[symbol]
 
     def print(self):
-        """"""
         return "\n".join(f"{k}: {v}" for k, v in self.table.items())
 
