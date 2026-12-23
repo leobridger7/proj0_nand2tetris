@@ -339,6 +339,7 @@ class CodeWriter:
                     ]
             
         else:
+
             loadDInstructions = [
                 "@SP",
                 "AM=M-1",
