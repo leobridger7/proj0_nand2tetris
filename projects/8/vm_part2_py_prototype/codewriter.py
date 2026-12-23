@@ -7,19 +7,28 @@ class CodeWriter:
         self.file = open(filePath, "w")
         self.fileName = None
         self.labelCounter = 0
+        self.functionName = None
+        self.callCount = 0
 
     def setFileName(self, fileName):
         self.fileName = fileName
 
-    def writeInit():
-        pass
+    def writeInit(self):
+        instructions = [
+            "@256",
+            "D=A",
+            "@SP",
+            "M=D"
+        ]
+        self.file.write("\n".join(instructions) + "\n")
+        self.writeCall("Sys.init", 0)
         
     def writeLabel(self, label):
-        self.file.write(f"({label})\n")
+        self.file.write(f"({self.functionName}${label})\n")
 
     def writeGoto(self, label):
         instructions = [
-            f"@{label}",
+            f"@{self.functionName}${label}",
             "0;JMP"
         ]
         self.file.write("\n".join(instructions) + "\n")
@@ -29,19 +38,150 @@ class CodeWriter:
             "@SP",
             "AM=M-1",
             "D=M",
-            f"@{label}",
+            f"@{self.functionName}${label}",
             "D;JNE"
         ]
         self.file.write("\n".join(instructions) + "\n")
 
-    def writeFunction(functionName, numVars):
-        pass
+    def writeCall(self, functionName, numArgs):
+        """
+        The following shall happen upon a call command. These activies store the current
+        functions state/world, and some set up for the incoming function.
+        
+            1) push the return address
+            2) push the current functions 'world' onto the stack (LCL, ARG, THIS, THAT)
+            3) set LCL and ARG to new values (for the next function to run)
+            4) jump to the the next function
+            5) add a label for the return address
+        """
+        def pushToStack(sym, is_pointer=True):
+            return [
+                f"@{sym}",
+                "D=M" if is_pointer else "D=A",
+                "@SP",
+                "A=M",
+                "M=D",
+                "@SP",
+                "M=M+1"
+            ]
 
-    def writeCall(functionName, numArgs):
-        pass
+        returnAddrLabel = (self.functionName if self.functionName else "null") + "Return" + str(self.callCount)
+        instructions = [
+            *pushToStack(returnAddrLabel, is_pointer=False),
+            *pushToStack("LCL"),
+            *pushToStack("ARG"),
+            *pushToStack("THIS"),
+            *pushToStack("THAT"),
+            
+            "@SP",
+            "D=M",
+            "@LCL",
+            "M=D",
 
-    def writeReturn():
-        pass
+            "@SP",
+            "D=M",
+            f"@{numArgs}",
+            "D=D-A",
+            "@5",
+            "D=D-A",
+            "@ARG",
+            "M=D",
+
+            f"@{functionName}",
+            "0;JMP",
+
+            f"({returnAddrLabel})"
+        ]
+        self.callCount += 1
+        self.file.write("\n".join(instructions) + "\n")
+
+    def writeFunction(self, functionName, numVars):
+        """
+        The following shall happen on a function command. This initialises the local variable segment
+        to 0s. Note this works because on the call command, LCL was set to equal the SP. So as elements
+        are pushed, the SP moves but LCL remains fixed at these pushed elements.
+
+            1) add a label for the function
+            2) push 0, for the number of local variables the function takes.
+        """
+        instructions = [f"({functionName})"] + [
+            "@0",
+            "D=A",
+            "@SP",
+            "A=M",
+            "M=D",
+            "@SP",
+            "M=M+1"
+        ] * int(numVars)
+
+        self.file.write("\n".join(instructions) + "\n")
+        self.functionName = functionName
+
+    def writeReturn(self):
+        """
+        The following shall happen on a return call. 
+
+            1) LCL stored in temp variable ('FRAME')
+            2) return address stored in temp variable ('RET')
+            3) re position the return value to the start of the arg section
+            4) restore stack pointer
+            5) pop the caller functions 'world' back (popping LCL, ARG, THIS, THAT)
+            5) goto return address
+        """
+        
+        instructions = [
+            "@LCL",
+            "D=M",
+            "@R13",
+            "M=D",
+            
+            "@5",
+            "A=D-A",
+            "D=M",
+            "@R14",
+            "M=D",
+
+            "@SP",
+            "A=M-1",
+            "D=M",
+            "@ARG",
+            "A=M",
+            "M=D",
+
+            "@ARG",
+            "D=M+1",
+            "@SP",
+            "M=D",
+
+            "@R13",
+            "AM=M-1",
+            "D=M",
+            "@THAT",
+            "M=D",
+
+            "@R13",
+            "AM=M-1",
+            "D=M",
+            "@THIS",
+            "M=D",
+
+            "@R13",
+            "AM=M-1",
+            "D=M",
+            "@ARG",
+            "M=D",
+
+            "@R13",
+            "AM=M-1",
+            "D=M",
+            "@LCL",
+            "M=D",
+
+            "@R14",
+            "A=M",
+            "0;JMP"
+        ]
+        self.file.write("\n".join(instructions) + "\n")
 
     def writeArithmetic(self, command):
 
