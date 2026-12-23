@@ -1,3 +1,5 @@
+import os
+
 from parser import CommandType
 
 
@@ -6,12 +8,21 @@ class CodeWriter:
     def __init__(self, filePath):
         self.file = open(filePath, "w")
         self.fileName = None
-        self.labelCounter = 0
         self.functionName = None
+        self.labelCount = 0
         self.callCount = 0
 
+    def _getFlowControlLabel(self, label):
+        return f"{self.functionName}${label}" if self.functionName else label
+
+    def _getReturnAddrLabel(self):
+        return (self.functionName if self.functionName else "null") + "$ret." + str(self.callCount)
+
+    def _getFunctionCallLabel(self, functionName):
+        return functionName
+
     def setFileName(self, fileName):
-        self.fileName = fileName
+        self.fileName = os.path.splitext(os.path.basename(fileName))[0]
 
     def writeInit(self):
         instructions = [
@@ -24,11 +35,11 @@ class CodeWriter:
         self.writeCall("Sys.init", 0)
         
     def writeLabel(self, label):
-        self.file.write(f"({self.functionName}${label})\n")
+        self.file.write("(" + self._getFlowControlLabel(label) + ")\n")
 
     def writeGoto(self, label):
         instructions = [
-            f"@{self.functionName}${label}",
+            "@" + self._getFlowControlLabel(label),
             "0;JMP"
         ]
         self.file.write("\n".join(instructions) + "\n")
@@ -38,7 +49,7 @@ class CodeWriter:
             "@SP",
             "AM=M-1",
             "D=M",
-            f"@{self.functionName}${label}",
+            "@" + self._getFlowControlLabel(label),
             "D;JNE"
         ]
         self.file.write("\n".join(instructions) + "\n")
@@ -46,7 +57,7 @@ class CodeWriter:
     def writeCall(self, functionName, numArgs):
         """
         The following shall happen upon a call command. These activies store the current
-        functions state/world, and some set up for the incoming function.
+        functions 'world' onto the stack, and some set up for the incoming function.
         
             1) push the return address
             2) push the current functions 'world' onto the stack (LCL, ARG, THIS, THAT)
@@ -65,9 +76,8 @@ class CodeWriter:
                 "M=M+1"
             ]
 
-        returnAddrLabel = (self.functionName if self.functionName else "null") + "Return" + str(self.callCount)
         instructions = [
-            *pushToStack(returnAddrLabel, is_pointer=False),
+            *pushToStack(self._getReturnAddrLabel(), is_pointer=False),
             *pushToStack("LCL"),
             *pushToStack("ARG"),
             *pushToStack("THIS"),
@@ -87,10 +97,10 @@ class CodeWriter:
             "@ARG",
             "M=D",
 
-            f"@{functionName}",
+            f"@{self._getFunctionCallLabel(functionName)}",
             "0;JMP",
 
-            f"({returnAddrLabel})"
+            f"({self._getReturnAddrLabel()})"
         ]
         self.callCount += 1
         self.file.write("\n".join(instructions) + "\n")
@@ -104,7 +114,7 @@ class CodeWriter:
             1) add a label for the function
             2) push 0, for the number of local variables the function takes.
         """
-        instructions = [f"({functionName})"] + [
+        instructions = [f"({self._getFunctionCallLabel(functionName)})"] + [
             "@0",
             "D=A",
             "@SP",
@@ -221,7 +231,7 @@ class CodeWriter:
                 "A=A-1",
                 "D=M-D",
 
-                f"@TRUE_{self.labelCounter}",
+                f"@TRUE_{self.labelCount}",
                 f"D;{commandToJmp[command]}",
 
                 # (otherwise false)
@@ -229,18 +239,18 @@ class CodeWriter:
                 "A=M",
                 "A=A-1",
                 "M=0",
-                f"@END_{self.labelCounter}",
+                f"@END_{self.labelCount}",
                 "0;JMP",
 
-                f"(TRUE_{self.labelCounter})",
+                f"(TRUE_{self.labelCount})",
                 "@SP",
                 "A=M",
                 "A=A-1",
                 "M=-1",
 
-                f"(END_{self.labelCounter})",
+                f"(END_{self.labelCount})",
             ]
-            self.labelCounter += 1
+            self.labelCount += 1
         elif command == "and":
             instructions = [ 
                 "@SP",
