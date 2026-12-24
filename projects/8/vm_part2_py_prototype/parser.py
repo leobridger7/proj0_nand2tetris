@@ -64,18 +64,14 @@ class Parser:
 
 
     def arg1(self):
+        parts = self.commands[self.currentCommandIndex].split()
         if self.commandType() == CommandType.C_ARITHMETIC:
-            return self.commands[self.currentCommandIndex].split()[0]
-        elif len(self.commands[self.currentCommandIndex].split()) >= 2:
-            return self.commands[self.currentCommandIndex].split()[1]
-        else:
-            return "None"
+            return parts[0]
+        return parts[1] if len(parts) >= 2 else "None"
 
     def arg2(self):
-        if len(self.commands[self.currentCommandIndex].split()) >= 3:
-            return self.commands[self.currentCommandIndex].split()[2]
-        else:
-            return "None"
+        parts = self.commands[self.currentCommandIndex].split()
+        return parts[2] if len(parts) >= 3 else "None"
 
     def getCurrentCommand(self):
         return self.commands[self.currentCommandIndex]
