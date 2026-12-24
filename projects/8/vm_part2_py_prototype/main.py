@@ -32,8 +32,8 @@ def main():
     ):
         if any(
             line.split("//")[0].strip().startswith("function Sys.init")
-            for file_path in vm_files
-            for line in file_path.read_text(encoding="utf-8").splitlines()
+            for filePath in vmFiles
+            for line in filePath.read_text(encoding="utf-8").splitlines()
         ):
             # If Sys.init present, assume bootstrap code needed (if not assumed set up in test script)
             codeWriter.writeInit()
