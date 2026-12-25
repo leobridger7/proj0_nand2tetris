@@ -110,10 +110,12 @@ class Square {
       return;
    }
 
+   /** Returns x position of the car.*/
    method int getx(){
       return x;
    }
 
+   /** Returns y position of the car.*/
    method int gety(){
       return y;
    }

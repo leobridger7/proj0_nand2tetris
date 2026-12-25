@@ -6,8 +6,7 @@ class CarGame {
     
     field Square square;
 
-    field int direction; // the square's current direction: 
-                        // 0=none, 1=up, 2=down, 3=left, 4=right
+    field int squareDirection;  // 1 = up, 2 = down, 3 = left, 4 = right
 
     constructor CarGame new() {
         let car1 = Car.new(0, 0, 1, 60);
@@ -18,10 +17,10 @@ class CarGame {
     }
 
     method void moveSquare() {
-        if (direction = 1) { do square.moveUp(); }
-        if (direction = 2) { do square.moveDown(); }
-        if (direction = 3) { do square.moveLeft(); }
-        if (direction = 4) { do square.moveRight(); }
+        if (squareDirection = 1) { do square.moveUp(); }
+        if (squareDirection = 2) { do square.moveDown(); }
+        if (squareDirection = 3) { do square.moveLeft(); }
+        if (squareDirection = 4) { do square.moveRight(); }
         do Sys.wait(5);  // delays the next movement
         return;
     }
@@ -33,7 +32,6 @@ class CarGame {
         do moveSquare();
         return;
     }
-
 
     method boolean hasCollusionOccured(){
         if (car1.hasCollusionOccured(square.getx(), square.gety())){
@@ -78,10 +76,10 @@ class CarGame {
             if (key = 81)  { let exit = true; }     // q key
             if (key = 90)  { do square.decSize(); } // z key
             if (key = 88)  { do square.incSize(); } // x key
-            if (key = 131) { let direction = 1; }   // up arrow
-            if (key = 133) { let direction = 2; }   // down arrow
-            if (key = 130) { let direction = 3; }   // left arrow
-            if (key = 132) { let direction = 4; }   // right arrow
+            if (key = 131) { let squareDirection = 1; }   // up arrow
+            if (key = 133) { let squareDirection = 2; }   // down arrow
+            if (key = 130) { let squareDirection = 3; }   // left arrow
+            if (key = 132) { let squareDirection = 4; }   // right arrow
 
             // waits for the key to be released
             while (~(key = 0)) {

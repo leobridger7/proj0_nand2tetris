@@ -1,7 +1,7 @@
 class Car {
     
-    field int x, y; // screen location of the top-left corner of this car
-    field int direction; // 0 = left, 1 = right
+    field int x, y;  // screen location of the top-left corner of this car
+    field int direction;  // 0 = left, 1 = right
     field int size;
 
     constructor Car new(int ax, int ay, int adirection, int asize) {
@@ -13,7 +13,6 @@ class Car {
         return this;
     }
 
-    /** Advances car in the current direction*/
     method void advance() {
 
         if (direction = 0) {
@@ -48,7 +47,6 @@ class Car {
         return;
     }
 
-    /** Draws this car in its current (x,y) location */
     method void draw() {
         // Draws the square using the color black
         do Screen.clearScreen();
