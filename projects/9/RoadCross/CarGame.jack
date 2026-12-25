@@ -98,6 +98,9 @@ class CarGame {
 
     method void dispose() {
         do square.dispose();
+        do car1.dispose();
+        do car2.dispose();
+        do car3.dispose();
         do Memory.deAlloc(this);
         return;
     }

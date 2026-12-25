@@ -67,4 +67,9 @@ class Car {
         }
         return false;
     }
+    
+    method void dispose() {
+        do Memory.deAlloc(this);
+        return;
+    }
 }
