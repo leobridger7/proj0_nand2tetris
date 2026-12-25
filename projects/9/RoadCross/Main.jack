@@ -1,6 +1,8 @@
+/**
+ * Main class of basic road cross game. 
 
-
-
+ 
+ */
 class Main {
 
     function void main() {

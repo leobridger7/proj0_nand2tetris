@@ -6,8 +6,6 @@ class CarGame {
     
     field Square square;
 
-    field boolean exit;
-
     field int direction; // the square's current direction: 
                         // 0=none, 1=up, 2=down, 3=left, 4=right
 
@@ -16,7 +14,6 @@ class CarGame {
         let car2 = Car.new(170, 60, 1, 60);
         let car3 = Car.new(340, 120, 1, 60);
         let square = Square.new(250, 200, 30);
-        let exit = false;
         return this;
     }
 
@@ -28,6 +25,15 @@ class CarGame {
         do Sys.wait(5);  // delays the next movement
         return;
     }
+
+    method void advance() {
+        do car1.advance();
+        do car2.advance();
+        do car3.advance();
+        do moveSquare();
+        return;
+    }
+
 
     method boolean hasCollusionOccured(){
         if (car1.hasCollusionOccured(square.getx(), square.gety())){
@@ -42,23 +48,33 @@ class CarGame {
         return false;
     }
 
+    method boolean hasCompleted(){
+        if(square.gety() = 0){
+            return true;
+        }
+        return false;
+    }
+
     method void run() {
-        var char key;  // the key currently pressed by the user
+        var char key;
         var boolean exit;
+
         let exit = false;
         
         while (~exit) {
+
             // waits for a key to be pressed
             while (key = 0) {
-                do car1.advance();
-                do car2.advance();
-                do car3.advance();
-                let key = Keyboard.keyPressed();
-                do moveSquare();
+                do advance();
                 if(hasCollusionOccured() = true){
                     return;
                 }
+                if(hasCompleted() = true){
+                    return;
+                }
+                let key = Keyboard.keyPressed();
             }
+    
             if (key = 81)  { let exit = true; }     // q key
             if (key = 90)  { do square.decSize(); } // z key
             if (key = 88)  { do square.incSize(); } // x key
@@ -69,16 +85,16 @@ class CarGame {
 
             // waits for the key to be released
             while (~(key = 0)) {
-                let key = Keyboard.keyPressed();
-                do moveSquare();
-                do car1.advance();
-                do car2.advance();
-                do car3.advance();
+                do advance();
                 if(hasCollusionOccured() = true){
                     return;
                 }
+                if(hasCompleted() = true){
+                    return;
+                }
+                let key = Keyboard.keyPressed();
             }
-        } // while
+        }
         return;
     }
 
@@ -87,5 +103,4 @@ class CarGame {
         do Memory.deAlloc(this);
         return;
     }
-
 }
