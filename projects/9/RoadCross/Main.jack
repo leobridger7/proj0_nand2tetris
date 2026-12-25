@@ -1,0 +1,15 @@
+/**
+ * Main class of basic road cross game. 
+
+ It is an extension of the 'Square' application, now with the objective of reaching the
+ other side, whilst avoiding the crossing cars.
+ */
+class Main {
+    function void main() {
+        var CarGame game;
+        let game = CarGame.new();
+        do game.run();
+        do game.dispose();
+        return;
+    }
+}

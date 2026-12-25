@@ -1,0 +1,107 @@
+class CarGame {
+
+    field Car car1;
+    field Car car2;
+    field Car car3;
+    
+    field Square square;
+
+    field int squareDirection;  // 1 = up, 2 = down, 3 = left, 4 = right
+
+    constructor CarGame new() {
+        let car1 = Car.new(0, 0, 1, 60);
+        let car2 = Car.new(170, 60, 1, 60);
+        let car3 = Car.new(340, 120, 1, 60);
+        let square = Square.new(250, 200, 30);
+        return this;
+    }
+
+    method void moveSquare() {
+        if (squareDirection = 1) { do square.moveUp(); }
+        if (squareDirection = 2) { do square.moveDown(); }
+        if (squareDirection = 3) { do square.moveLeft(); }
+        if (squareDirection = 4) { do square.moveRight(); }
+        do Sys.wait(5);  // delays the next movement
+        return;
+    }
+
+    method void advance() {
+        do car1.advance();
+        do car2.advance();
+        do car3.advance();
+        do moveSquare();
+        return;
+    }
+
+    method boolean hasCollusionOccured(){
+        if (car1.hasCollusionOccured(square.getx(), square.gety())){
+            return true;
+        }
+        if (car2.hasCollusionOccured(square.getx(), square.gety())){
+            return true;
+        }
+        if (car3.hasCollusionOccured(square.getx(), square.gety())){
+            return true;
+        }
+        return false;
+    }
+
+    method boolean hasCompleted(){
+        if(square.gety() = 0){
+            return true;
+        }
+        return false;
+    }
+
+    method void run() {
+        var char key;
+        var boolean exit;
+
+        let exit = false;
+        
+        while (~exit) {
+
+            // waits for a key to be pressed
+            while (key = 0) {
+                do advance();
+                if(hasCollusionOccured() = true){
+                    return;
+                }
+                if(hasCompleted() = true){
+                    return;
+                }
+                let key = Keyboard.keyPressed();
+            }
+    
+            if (key = 81)  { let exit = true; }     // q key
+            if (key = 90)  { do square.decSize(); } // z key
+            if (key = 88)  { do square.incSize(); } // x key
+            if (key = 131) { let squareDirection = 1; }   // up arrow
+            if (key = 133) { let squareDirection = 2; }   // down arrow
+            if (key = 130) { let squareDirection = 3; }   // left arrow
+            if (key = 132) { let squareDirection = 4; }   // right arrow
+
+            // waits for the key to be released
+            while (~(key = 0)) {
+                do advance();
+                if(hasCollusionOccured() = true){
+                    return;
+                }
+                if(hasCompleted() = true){
+                    return;
+                }
+                let key = Keyboard.keyPressed();
+            }
+        }
+        return;
+    }
+
+    method void dispose() {
+        do square.dispose();
+        do car1.dispose();
+        do car2.dispose();
+        do car3.dispose();
+        do Memory.deAlloc(this);
+        return;
+    }
+}

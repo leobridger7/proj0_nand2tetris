@@ -1,0 +1,75 @@
+class Car {
+    
+    field int x, y;
+    field int direction;  // 0 = left, 1 = right
+    field int size;
+
+    constructor Car new(int ax, int ay, int adirection, int asize) {
+        let x = ax;
+        let y = ay;
+        let direction = adirection;
+        let size = asize;
+        do draw();
+        return this;
+    }
+
+    method void advance() {
+
+        if (direction = 0) {
+            if (x > 1) {
+                let x = x - 1;
+            }
+            else {
+                let direction = 1;
+            }
+        }
+        else {
+            if ((x + size) < 511) {
+                let x = x + 1;
+            }
+            else {
+                let direction = 0;
+            }
+        }
+
+        if (direction = 0) {
+            do Screen.setColor(false);
+            do Screen.drawRectangle(x+size-1, y, x+size, y+size);
+            do Screen.setColor(true);
+            do Screen.drawRectangle(x-1, y, x, y+size);
+        }
+        else {
+            do Screen.setColor(false);
+            do Screen.drawRectangle(x, y, x+1, y+size);
+            do Screen.setColor(true);
+            do Screen.drawRectangle(x+size, y, x+size+1, y+size);
+        }
+        return;
+    }
+
+    method void draw() {
+        // Draws the square using the color black
+        do Screen.clearScreen();
+        do Screen.setColor(true);
+        do Screen.drawRectangle(x, y, x + size, y + size);
+        return;
+    }
+
+    method boolean hasCollusionOccured(int ax, int ay){
+        if(x < ax){
+            if (ax < (x+size)){
+                if (y < ay){
+                    if (ay < (y+size)){
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+    
+    method void dispose() {
+        do Memory.deAlloc(this);
+        return;
+    }
+}
