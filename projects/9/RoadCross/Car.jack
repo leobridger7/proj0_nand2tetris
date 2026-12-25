@@ -1,6 +1,6 @@
 class Car {
     
-    field int x, y;  // screen location of the top-left corner of this car
+    field int x, y;
     field int direction;  // 0 = left, 1 = right
     field int size;
 
