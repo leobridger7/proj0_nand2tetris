@@ -1,6 +1,7 @@
 import html
 
 from pathlib import Path
+from compilationengine import CompilationEngine
 from jacktokeniser import TokenType, JackTokeniser
 
 
@@ -17,15 +18,19 @@ class JackAnalyser:
     def analyse(self):
         self.outputDir.mkdir(parents=True, exist_ok=True)
         for jackFile in self.jackFiles:
-            self._writeTokensXml(jackFile)
-            # add compilation engine
+                        
+            # writing tokens
+            outputTXmlFile = self.outputDir / (jackFile.stem + "T.xml")
+            jackTokeniser = JackTokeniser(jackFile)
+            self._writeTokensXml(jackTokeniser, outputTXmlFile)
 
-    def _writeTokensXml(self, jackFile):
+            # add compiling
+            outputXmlFile = self.outputDir / (jackFile.stem + ".xml")
+            compilationEngine = CompilationEngine(jackFile, outputXmlFile)
+            compilationEngine.compile()
+
+    def _writeTokensXml(self, jackTokeniser, outputFile):
     
-        outputTokensPath = self.outputDir / (jackFile.stem + "T.xml")
-
-        jackTokeniser = JackTokeniser(jackFile)
-
         tkns = ["<tokens>"]
 
         while(jackTokeniser.hasMoreTokens()):
@@ -46,5 +51,5 @@ class JackAnalyser:
 
         tkns.append("</tokens>")
 
-        with open(outputTokensPath, "w", encoding="utf-8") as tknFile:
+        with open(outputFile, "w", encoding="utf-8") as tknFile:
             tknFile.write("\n".join(tkns) + "\n")
