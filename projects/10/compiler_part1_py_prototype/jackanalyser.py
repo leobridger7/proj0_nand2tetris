@@ -18,13 +18,13 @@ class JackAnalyser:
     def analyse(self):
         self.outputDir.mkdir(parents=True, exist_ok=True)
         for jackFile in self.jackFiles:
-                        
-            # writing tokens
+
+            # write tokens
             outputTXmlFile = self.outputDir / (jackFile.stem + "T.xml")
             jackTokeniser = JackTokeniser(jackFile)
             self._writeTokensXml(jackTokeniser, outputTXmlFile)
 
-            # add compiling
+            # compile
             outputXmlFile = self.outputDir / (jackFile.stem + ".xml")
             compilationEngine = CompilationEngine(jackFile, outputXmlFile)
             compilationEngine.compile()
