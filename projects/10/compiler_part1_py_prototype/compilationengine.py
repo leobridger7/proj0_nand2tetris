@@ -6,8 +6,8 @@ from jacktokeniser import TokenType, JackTokeniser
 
 class CompilationEngine:
 
-    OP_CHAR = ['+', '-', '*', '/', '&', '|', '<', '>', '=']
-    UNARY_OP_CHAR = ['-', '~']
+    OP_CHAR = {'+', '-', '*', '/', '&', '|', '<', '>', '='}
+    UNARY_OP_CHAR = {'-', '~'}
 
     def __init__(self, jackFile, outputFile):
         self.jackTokeniser = JackTokeniser(jackFile)
@@ -27,25 +27,25 @@ class CompilationEngine:
         yield
         self.outputLines.append(f"</{tag}>")
 
-    def _eatToken(self, expectedTokenType=None, validTokenValues=None):
+    def _currentToken(self):
         tokenType = self.jackTokeniser.tokenType()
-        match tokenType:
-            case TokenType.KEYWORD:
-                tokenVal = self.jackTokeniser.keyword()
-            case TokenType.SYMBOL:
-                tokenVal = self.jackTokeniser.symbol()
-            case TokenType.IDENTIFIER:
-                tokenVal = self.jackTokeniser.identifier()
-            case TokenType.INT_CONST:
-                tokenVal = self.jackTokeniser.intVal()
-            case TokenType.STRING_CONST:
-                tokenVal = self.jackTokeniser.stringVal()
+        getters = {
+            TokenType.KEYWORD: self.jackTokeniser.keyword,
+            TokenType.SYMBOL: self.jackTokeniser.symbol,
+            TokenType.IDENTIFIER: self.jackTokeniser.identifier,
+            TokenType.INT_CONST: self.jackTokeniser.intVal,
+            TokenType.STRING_CONST: self.jackTokeniser.stringVal,
+        }
+        return tokenType, getters[tokenType]()
+
+    def _eatToken(self, expectedTokenType=None, validTokenValues=None):
+        tokenType, tokenVal = self._currentToken()
 
         if expectedTokenType and (expectedTokenType != tokenType):
             raise ValueError(f"Unexpected token type found, expected - {expectedTokenType}, found - {tokenType}")
         
         if validTokenValues and (tokenVal not in validTokenValues):
-            raise ValueError(f"Unexpected token tokenValue found, valid - {validTokenValues}, found - {tokenVal}")
+            raise ValueError(f"Unexpected token value found, valid - {validTokenValues}, found - {tokenVal}")
 
         escapedVal = html.escape(str(tokenVal), quote=False).replace('"', "&quot;")
         self.outputLines.append(f"<{tokenType.value}> {escapedVal} </{tokenType.value}>")
@@ -81,21 +81,21 @@ class CompilationEngine:
             raise ValueError(f"Expected a valid type (int, char, boolean, or className), found {tokenType}")
 
     def _isKeyword(self, *keywords):
-        return (self.jackTokeniser.tokenType() == TokenType.KEYWORD and
-                self.jackTokeniser.keyword() in keywords)
+        tokenType, tokenVal = self._currentToken()
+        return tokenType == TokenType.KEYWORD and tokenVal in keywords
 
     def _isSymbol(self, *symbols):
-        return (self.jackTokeniser.tokenType() == TokenType.SYMBOL and
-                self.jackTokeniser.symbol() in symbols)
+        tokenType, tokenVal = self._currentToken()
+        return tokenType == TokenType.SYMBOL and tokenVal in symbols
 
     def _isIdentifier(self):
-        return (self.jackTokeniser.tokenType() == TokenType.IDENTIFIER)
+        return self._currentToken()[0] == TokenType.IDENTIFIER
 
     def _isIntConstant(self):
-        return (self.jackTokeniser.tokenType() == TokenType.INT_CONST)
+        return self._currentToken()[0] == TokenType.INT_CONST
 
     def _isStringConstant(self):
-        return (self.jackTokeniser.tokenType() == TokenType.STRING_CONST)
+        return self._currentToken()[0] == TokenType.STRING_CONST
 
     def compileClass(self):
         with self._wrapXml("class"):
@@ -105,7 +105,7 @@ class CompilationEngine:
             while (self._isKeyword("static", "field")):
                 self.compileClassVarDec()
             while (self._isKeyword("constructor", "function", "method")):
-                self.compileSubroutine()
+                self.compileSubroutineDec()
             self._eatSymbol("}")
 
     def compileClassVarDec(self):
@@ -113,15 +113,15 @@ class CompilationEngine:
             self._eatKeyword("static", "field")
             self._eatType()
             self._eatIdentifier()
-            while (self._isSymbol(",")):
+            while self._isSymbol(","):
                 self._eatSymbol(",")
                 self._eatIdentifier()
             self._eatSymbol(";")
 
-    def compileSubroutine(self):
+    def compileSubroutineDec(self):
         with self._wrapXml("subroutineDec"):
             self._eatKeyword("constructor", "function", "method")
-            if (self._isKeyword("void")):
+            if self._isKeyword("void"):
                 self._eatKeyword("void")
             else:
                 self._eatType()
@@ -141,7 +141,7 @@ class CompilationEngine:
             if not (self._isSymbol(")")):
                 self._eatType()
                 self._eatIdentifier()
-                while (self._isSymbol(",")):
+                while self._isSymbol(","):
                     self._eatSymbol(",")
                     self._eatType()
                     self._eatIdentifier()
@@ -151,7 +151,7 @@ class CompilationEngine:
             self._eatKeyword("var")
             self._eatType()
             self._eatIdentifier()
-            while (self._isSymbol(",")):
+            while self._isSymbol(","):
                 self._eatSymbol(",")
                 self._eatIdentifier()
             self._eatSymbol(";")
@@ -173,13 +173,7 @@ class CompilationEngine:
     def compileDo(self):
         with self._wrapXml("doStatement"):
             self._eatKeyword("do")
-            self._eatIdentifier()
-            if self._isSymbol("."):
-                self._eatSymbol(".")
-                self._eatIdentifier()
-            self._eatSymbol("(")
-            self.compileExpressionList()
-            self._eatSymbol(")")
+            self._compileSubroutineCall()
             self._eatSymbol(";")
 
     def compileLet(self):
@@ -247,16 +241,8 @@ class CompilationEngine:
                     self._eatSymbol("[")
                     self.compileExpression()
                     self._eatSymbol("]")
-                elif self._isSymbol("("):
-                    self._eatSymbol("(")
-                    self.compileExpressionList()
-                    self._eatSymbol(")")
-                elif self._isSymbol("."):
-                    self._eatSymbol(".")
-                    self._eatIdentifier()
-                    self._eatSymbol("(")
-                    self.compileExpressionList()
-                    self._eatSymbol(")")
+                elif self._isSymbol("(", "."):
+                    self._compileSubroutineCall(eatFirstId=False)
             elif self._isSymbol("("):
                 self._eatSymbol("(")
                 self.compileExpression()
@@ -265,7 +251,7 @@ class CompilationEngine:
                 self._eatSymbol()
                 self.compileTerm()
             else:
-                raise ValueError(f"Term not recognised")
+                raise ValueError("Term not recognised")
 
     def compileExpressionList(self):
         with self._wrapXml("expressionList"):
@@ -274,3 +260,13 @@ class CompilationEngine:
                 while self._isSymbol(","):
                     self._eatSymbol(",")
                     self.compileExpression()
+
+    def _compileSubroutineCall(self, eatFirstId=True):
+        if eatFirstId:
+            self._eatIdentifier()
+        if self._isSymbol("."):
+            self._eatSymbol(".")
+            self._eatIdentifier()
+        self._eatSymbol("(")
+        self.compileExpressionList()
+        self._eatSymbol(")")

@@ -32,11 +32,9 @@ class KeyWord(Enum):
     NULL = "null"
     THIS = "this"
 
-KEYWORD_STRINGS = [kw.value for kw in KeyWord]
+KEYWORD_STRINGS = {kw.value for kw in KeyWord}
 
-SYMBOLS = ['{', '}', '(', ')', '[', ']', '.', ',', ';', '+', '-', '*', '/', '&', '|', '<', '>', '=', '~']
-
-NON_SLASH_SYMBOLS = set(SYMBOLS) - {'/'}
+SYMBOLS = {'{', '}', '(', ')', '[', ']', '.', ',', ';', '+', '-', '*', '/', '&', '|', '<', '>', '=', '~'}
 
 class State(Enum):
     START = auto()
@@ -56,64 +54,77 @@ class TransitionEvents:
     swallowChar: bool
     clearBuff: bool = False
 
+NON_SLASH_SYMBOLS = SYMBOLS - {'/'}
+NON_SLASH_OR_STAR_SYMBOLS = NON_SLASH_SYMBOLS - {'*'}
+
+def _is_word_start(c): return (c.isascii() and c.isalpha()) or c == "_"
+def _is_digit(c): return c.isascii() and c.isdigit()
+def _is_non_slash_sym(c): return c in NON_SLASH_SYMBOLS
+def _is_non_slash_or_star_sym(c): return c in NON_SLASH_OR_STAR_SYMBOLS
+def _is_quote(c): return c == '"'
+def _is_slash(c): return c == "/"
+def _is_star(c): return c == "*"
+def _is_newline(c): return c == "\n"
+def _is_any(c): return True
+
 STATE_TRANSITION_TABLE = {
     State.START: {
-        (lambda nextChar: (nextChar.isascii() and nextChar.isalpha()) or nextChar == "_"): TransitionEvents(State.WORD, False, False),
-        (lambda nextChar: (nextChar.isascii() and nextChar.isdigit())): TransitionEvents(State.INT, False, False),
-        (lambda nextChar: (nextChar in NON_SLASH_SYMBOLS)): TransitionEvents(State.NON_SLASH_SYMBOL, False, False),
-        (lambda nextChar: nextChar  == "\""): TransitionEvents(State.STRING_CONSTANT, False, True),
-        (lambda nextChar: nextChar  == "/"): TransitionEvents(State.FORWARD_SLASH, False, False),
-        (lambda nextChar: True): TransitionEvents(State.START, False, True),
+        _is_word_start: TransitionEvents(State.WORD, False, False),
+        _is_digit: TransitionEvents(State.INT, False, False),
+        _is_non_slash_sym: TransitionEvents(State.NON_SLASH_SYMBOL, False, False),
+        _is_quote: TransitionEvents(State.STRING_CONSTANT, False, True),
+        _is_slash: TransitionEvents(State.FORWARD_SLASH, False, False),
+        _is_any: TransitionEvents(State.START, False, True),
     },
     State.WORD: {
-        (lambda nextChar: (nextChar.isascii() and nextChar.isalpha()) or nextChar == "_"): TransitionEvents(State.WORD, False, False),
-        (lambda nextChar: (nextChar.isascii() and nextChar.isdigit())): TransitionEvents(State.WORD, False, False),
-        (lambda nextChar: (nextChar in NON_SLASH_SYMBOLS)): TransitionEvents(State.NON_SLASH_SYMBOL, True, False),
-        (lambda nextChar: nextChar  == "\""): TransitionEvents(State.STRING_CONSTANT, True, True),
-        (lambda nextChar: nextChar  == "/"): TransitionEvents(State.FORWARD_SLASH, True, False),
-        (lambda nextChar: True): TransitionEvents(State.START, True, True),
+        _is_word_start: TransitionEvents(State.WORD, False, False),
+        _is_digit: TransitionEvents(State.WORD, False, False),
+        _is_non_slash_sym: TransitionEvents(State.NON_SLASH_SYMBOL, True, False),
+        _is_quote: TransitionEvents(State.STRING_CONSTANT, True, True),
+        _is_slash: TransitionEvents(State.FORWARD_SLASH, True, False),
+        _is_any: TransitionEvents(State.START, True, True),
     },
     State.INT: {
-        (lambda nextChar: (nextChar.isascii() and nextChar.isalpha()) or nextChar == "_"): TransitionEvents(State.WORD, True, False),
-        (lambda nextChar: (nextChar.isascii() and nextChar.isdigit())): TransitionEvents(State.INT, False, False),
-        (lambda nextChar: (nextChar in NON_SLASH_SYMBOLS)): TransitionEvents(State.NON_SLASH_SYMBOL, True, False),
-        (lambda nextChar: nextChar  == "\""): TransitionEvents(State.STRING_CONSTANT, True, True),
-        (lambda nextChar: nextChar  == "/"): TransitionEvents(State.FORWARD_SLASH, True, False),
-        (lambda nextChar: True): TransitionEvents(State.START, True, True),
+        _is_word_start: TransitionEvents(State.WORD, True, False),
+        _is_digit: TransitionEvents(State.INT, False, False),
+        _is_non_slash_sym: TransitionEvents(State.NON_SLASH_SYMBOL, True, False),
+        _is_quote: TransitionEvents(State.STRING_CONSTANT, True, True),
+        _is_slash: TransitionEvents(State.FORWARD_SLASH, True, False),
+        _is_any: TransitionEvents(State.START, True, True),
     },
     State.NON_SLASH_SYMBOL: {
-        (lambda nextChar: (nextChar.isascii() and nextChar.isalpha()) or nextChar == "_"): TransitionEvents(State.WORD, True, False),
-        (lambda nextChar: (nextChar.isascii() and nextChar.isdigit())): TransitionEvents(State.INT, True, False),
-        (lambda nextChar: (nextChar in NON_SLASH_SYMBOLS)): TransitionEvents(State.NON_SLASH_SYMBOL, True, False),
-        (lambda nextChar: nextChar  == "\""): TransitionEvents(State.STRING_CONSTANT, True, True),
-        (lambda nextChar: nextChar  == "/"): TransitionEvents(State.FORWARD_SLASH, True, False),
-        (lambda nextChar: True): TransitionEvents(State.START, True, True),
+        _is_word_start: TransitionEvents(State.WORD, True, False),
+        _is_digit: TransitionEvents(State.INT, True, False),
+        _is_non_slash_sym: TransitionEvents(State.NON_SLASH_SYMBOL, True, False),
+        _is_quote: TransitionEvents(State.STRING_CONSTANT, True, True),
+        _is_slash: TransitionEvents(State.FORWARD_SLASH, True, False),
+        _is_any: TransitionEvents(State.START, True, True),
     },
     State.STRING_CONSTANT: {
-        (lambda nextChar: nextChar  == "\""): TransitionEvents(State.START, True, True),
-        (lambda nextChar: True): TransitionEvents(State.STRING_CONSTANT, False, False),
+        _is_quote: TransitionEvents(State.START, True, True),
+        _is_any: TransitionEvents(State.STRING_CONSTANT, False, False),
     },
     State.FORWARD_SLASH: {
-        (lambda nextChar: (nextChar.isascii() and nextChar.isalpha()) or nextChar == "_"): TransitionEvents(State.WORD, True, False),
-        (lambda nextChar: (nextChar.isascii() and nextChar.isdigit())): TransitionEvents(State.INT, True, False),
-        (lambda nextChar: nextChar in set(NON_SLASH_SYMBOLS) - {'*'}): TransitionEvents(State.NON_SLASH_SYMBOL, True, False),
-        (lambda nextChar: nextChar  == "\""): TransitionEvents(State.STRING_CONSTANT, True, True),
-        (lambda nextChar: nextChar  == "/"): TransitionEvents(State.END_OF_LINE_COMMENT, False, True, clearBuff=True),
-        (lambda nextChar: nextChar  == "*"): TransitionEvents(State.BLOCK_COMMENT, False, True, clearBuff=True),
-        (lambda nextChar: True): TransitionEvents(State.START, True, True),
+        _is_word_start: TransitionEvents(State.WORD, True, False),
+        _is_digit: TransitionEvents(State.INT, True, False),
+        _is_non_slash_or_star_sym: TransitionEvents(State.NON_SLASH_SYMBOL, True, False),
+        _is_quote: TransitionEvents(State.STRING_CONSTANT, True, True),
+        _is_slash: TransitionEvents(State.END_OF_LINE_COMMENT, False, True, clearBuff=True),
+        _is_star: TransitionEvents(State.BLOCK_COMMENT, False, True, clearBuff=True),
+        _is_any: TransitionEvents(State.START, True, True),
     },
     State.END_OF_LINE_COMMENT: {
-        (lambda nextChar: nextChar == "\n"): TransitionEvents(State.START, False, True),
-        (lambda nextChar: True): TransitionEvents(State.END_OF_LINE_COMMENT, False, True),
+        _is_newline: TransitionEvents(State.START, False, True),
+        _is_any: TransitionEvents(State.END_OF_LINE_COMMENT, False, True),
     },
     State.BLOCK_COMMENT: {
-        (lambda nextChar: nextChar  == "*"): TransitionEvents(State.BLOCK_COMMENT_END, False, True),
-        (lambda nextChar: True): TransitionEvents(State.BLOCK_COMMENT, False, True),
+        _is_star: TransitionEvents(State.BLOCK_COMMENT_END, False, True),
+        _is_any: TransitionEvents(State.BLOCK_COMMENT, False, True),
     },
     State.BLOCK_COMMENT_END: {
-        (lambda nextChar: nextChar  == "/"): TransitionEvents(State.START, False, True),
-        (lambda nextChar: nextChar  == "*"): TransitionEvents(State.BLOCK_COMMENT_END, False, True),
-        (lambda nextChar: True): TransitionEvents(State.BLOCK_COMMENT, False, True),
+        _is_slash: TransitionEvents(State.START, False, True),
+        _is_star: TransitionEvents(State.BLOCK_COMMENT_END, False, True),
+        _is_any: TransitionEvents(State.BLOCK_COMMENT, False, True),
     },
 }
 
@@ -129,7 +140,6 @@ class JackTokeniser:
     def _tokenize(self, inputStr):
 
         inputStr += " "  # adding a space to trigger buffer flush at the end
-        charIndex = 0
         
         state = State.START
         buff = ""
@@ -150,10 +160,8 @@ class JackTokeniser:
                 case _:
                     raise ValueError(f"Emit function not defined for state {state.value}")
             buff = ""
-        
-        while charIndex < len(inputStr):
 
-            nextChar = inputStr[charIndex]
+        for nextChar in inputStr:
 
             transition = None
             for key, val in STATE_TRANSITION_TABLE[state].items():
@@ -174,8 +182,6 @@ class JackTokeniser:
                 buff = ""
 
             state = transition.nextState
-
-            charIndex += 1
 
     def hasMoreTokens(self):
         return self.tokenIndex < len(self.tokens) - 1
